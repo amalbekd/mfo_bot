@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: kredit1_ai_agent
+    restart: unless-stopped
+    
+    # Явная передача переменных окружения
+    env_file:
+      - .env
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - PYTHONUNBUFFERED=1
+
+    ports:
+      - "8000:8000"
+
+    volumes:
+      - ./data:/app/data
+
+    # Проверка здоровья контейнера (автоматический перезапуск при зависании)
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/chat || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+    # Ограничения по ресурсам (защита от утечек памяти)
+    deploy:
+      resources:
+        limits:
+          cpus: '1.5'
+          memory: 1024M
+        reservations:
+          cpus: '0.2'
+          memory: 256M
+
+    # Настройка ротации логов (чтобы диск не забивался)
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
